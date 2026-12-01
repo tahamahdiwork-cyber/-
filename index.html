@@ -132,7 +132,7 @@ function r(){let rt=location.hash.slice(1)||'home';if(rt==='browse')rt='search';
 const badge=(m,k)=>`<span class="badge ${m[k][1]}">${m[k][0]}</span>`;
 function card(i){return `<div class="card item" onclick="S.cur='${i.id}';go('item')">${i.img?`<img src="${i.img}" alt="">`:`<div class="ph">${CI[i.cat]}</div>`}<div class="bd">${badge(ST,i.status)} <b>${esc(i.name)}</b><div class="mu">📍 ${esc(i.loc)}<br>📅 ${i.date} · ${CATS[i.cat]}</div></div></div>`}
 const V={
-home(){return `<section class="hero" style="margin-top:24px"><div class="hl"><h1>المفقودات والموجودات</h1><p>منصة موحّدة لطلبة الجامعة للإبلاغ عن المفقودات والموجودات، والبحث عنها وطلب استردادها بسهولة وأمان.</p><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px"><button class="btn" style="background:#d4a62a;color:#18202a;border-color:#d4a62a" onclick="go('lost')">🔎 أبلغ عن مفقود</button><button class="btn t" onclick="go('found')">🎒 وجدت شيئاً</button></div></div><div class="hi">🎓🔍</div></section><section style="margin-top:26px"><h2>المفقودات والموجودات</h2><div class="grid" id="homeRes"></div></section>`},
+home(){return `${pendBanner()}<section class="hero" style="margin-top:24px"><div class="hl"><h1>المفقودات والموجودات</h1><p>منصة موحّدة لطلبة الجامعة للإبلاغ عن المفقودات والموجودات، والبحث عنها وطلب استردادها بسهولة وأمان.</p><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px"><button class="btn" style="background:#d4a62a;color:#18202a;border-color:#d4a62a" onclick="go('lost')">🔎 أبلغ عن مفقود</button><button class="btn t" onclick="go('found')">🎒 وجدت شيئاً</button></div></div><div class="hi">🎓🔍</div></section><section style="margin-top:26px"><h2>المفقودات والموجودات</h2><div class="grid" id="homeRes"></div></section>`},
 search(){return V.browse()},
 auth(){const l=S.auth==='login';
  return `<div class="card" style="max-width:440px;margin:auto"><h2>${l?'تسجيل دخول الطالب':'تسجيل طالب جديد'}</h2>
@@ -219,6 +219,7 @@ async function setSt(id,v){try{chk(await sb.from('items').update({status:v}).eq(
 async function rev(id,v){try{chk(await sb.from('items').update({rev:v}).eq('id',id));await refresh();r()}catch(x){fail(x)}}
 async function del(id){if(!confirm('حذف هذا البلاغ نهائياً؟'))return;try{chk(await sb.from('items').delete().eq('id',id));await refresh();r()}catch(x){fail(x)}}
 async function rejReq(id){try{chk(await sb.from('requests').update({st:'rejected'}).eq('id',id));await refresh();r()}catch(x){fail(x)}}
+function pendBanner(){const u=me();return u&&!isAd()&&!u.banned&&!canPost()?`<div class="card" style="border-color:var(--or);margin-bottom:16px"><b>⏳ حسابك بانتظار موافقة المدير</b><div class="mu">تستطيع التصفح الآن. بعد الموافقة تتمكن من الإبلاغ وتقديم طلبات الاستلام، وسيظهر لك إشعار هنا تلقائياً.</div></div>`:''}
 function canPost(){const u=me();return !!u&&!u.banned&&(u.role==='admin'||u.approved)}
 function notice(){return `<div class="card" style="max-width:520px;margin:30px auto;text-align:center"><div style="font-size:3rem">⏳</div><h2>حسابك بانتظار موافقة المدير</h2><p class="mu">تستطيع تصفح المفقودات الآن. بعد موافقة المدير على حسابك تتمكن من الإبلاغ وتقديم طلبات الاستلام.</p></div>`}
 async function approveUser(id){try{chk(await sb.from('profiles').update({approved:true}).eq('id',id));toast('تمت الموافقة على الحساب');await refresh();r()}catch(x){fail(x)}}
@@ -252,6 +253,13 @@ async function init(){
     console.error(e);return;
   }
   window.onhashchange=async()=>{try{await refresh()}catch(e){console.error(e)}r()};
+  setInterval(async()=>{
+    if(!S.user||document.hidden)return;
+    const was=canPost(),pend=DB.users.filter(u=>!u.approved&&u.role!=='admin').length;
+    try{await refresh()}catch(e){return}
+    if(!was&&canPost()){toast('🎉 تمت الموافقة على حسابك، يمكنك الآن الإبلاغ');r()}
+    else if(isAd()&&DB.users.filter(u=>!u.approved&&u.role!=='admin').length>pend)toast('👤 حساب جديد بانتظار موافقتك');
+  },30000);
   r();
 }
 init();
